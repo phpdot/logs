@@ -100,7 +100,7 @@ final class CoreTracer implements TracerInterface
             return $current;
         }
 
-        return $this->span('root', SpanKind::Internal->value);
+        return $this->span('root', SpanKind::INTERNAL->value);
     }
 
     /**
@@ -131,13 +131,13 @@ final class CoreTracer implements TracerInterface
         try {
             $result = $callback($span);
 
-            if ($span->status() === SpanStatus::Unset->value) {
-                $span->setStatus(SpanStatus::Ok->value);
+            if ($span->status() === SpanStatus::UNSET->value) {
+                $span->setStatus(SpanStatus::OK->value);
             }
 
             return $result;
         } catch (\Throwable $error) {
-            $span->setStatus(SpanStatus::Error->value, $error->getMessage());
+            $span->setStatus(SpanStatus::ERROR->value, $error->getMessage());
 
             throw $error;
         } finally {

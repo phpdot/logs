@@ -73,7 +73,7 @@ final class TraceKernel implements TraceKernelInterface
         $span = new CoreSpan(
             $this->rootContext($traceparent, $tracestate),
             $name,
-            SpanKind::Server,
+            SpanKind::SERVER,
             $this->writer,
             $this->scope,
         );
@@ -124,16 +124,16 @@ final class TraceKernel implements TraceKernelInterface
         try {
             $result = $work();
 
-            if ($span->status() === SpanStatus::Unset->value) {
-                $span->setStatus(SpanStatus::Ok->value);
+            if ($span->status() === SpanStatus::UNSET->value) {
+                $span->setStatus(SpanStatus::OK->value);
             }
 
             return $result;
         } catch (\Throwable $error) {
-            $this->scope->current()?->setStatus(SpanStatus::Error->value, $error->getMessage());
+            $this->scope->current()?->setStatus(SpanStatus::ERROR->value, $error->getMessage());
 
-            if ($span->status() === SpanStatus::Unset->value) {
-                $span->setStatus(SpanStatus::Error->value, $error->getMessage());
+            if ($span->status() === SpanStatus::UNSET->value) {
+                $span->setStatus(SpanStatus::ERROR->value, $error->getMessage());
             }
 
             throw $error;

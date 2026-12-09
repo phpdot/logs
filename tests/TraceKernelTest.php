@@ -151,7 +151,7 @@ final class TraceKernelTest extends TestCase
         $kernel->handle('op', static fn(): string => 'ok');
 
         self::assertCount(1, $writer->records);
-        self::assertSame(SpanKind::Server->value, $writer->records[0]['kind']);
+        self::assertSame(SpanKind::SERVER->value, $writer->records[0]['kind']);
         self::assertSame('server', $writer->records[0]['kind']);
     }
 
@@ -216,7 +216,7 @@ final class TraceKernelTest extends TestCase
                     new \PHPdot\Logs\CoreSpan(
                         \PHPdot\Logs\Trace\SpanContext::root(),
                         'leaked.child',
-                        \PHPdot\Logs\Enum\SpanKind::Internal,
+                        \PHPdot\Logs\Enum\SpanKind::INTERNAL,
                         $writer,
                         $scope,
                     ),
@@ -661,7 +661,7 @@ final class TraceKernelTest extends TestCase
         $child = new CoreSpan(
             SpanContext::childOf($root->context()),
             'child-op',
-            SpanKind::Internal,
+            SpanKind::INTERNAL,
             $writer,
             $scope,
         );
@@ -727,7 +727,7 @@ final class TraceKernelTest extends TestCase
         Coroutine\run(static function () use ($kernel, $scope, &$seen): void {
             $unit = static function (string $name, float $pause) use ($kernel, $scope, &$seen): void {
                 $kernel->handle($name, static function () use ($name, $pause, $scope, &$seen): void {
-                    $child = new CoreSpan(SpanContext::childOf($scope->current()?->context() ?? SpanContext::root()), $name . ' child', SpanKind::Internal, new NullWriter(), $scope);
+                    $child = new CoreSpan(SpanContext::childOf($scope->current()?->context() ?? SpanContext::root()), $name . ' child', SpanKind::INTERNAL, new NullWriter(), $scope);
                     $scope->activate($child);
                     Coroutine::sleep($pause);
                     $seen[$name] = ['current' => $scope->current(), 'child' => $child];

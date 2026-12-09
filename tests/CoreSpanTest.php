@@ -81,7 +81,7 @@ final class CoreSpanTest extends TestCase
     private function makeSpan(
         WriterInterface $writer,
         ScopeManagerInterface $scope,
-        SpanKind $kind = SpanKind::Internal,
+        SpanKind $kind = SpanKind::INTERNAL,
         string $channel = 'app',
         null|SpanContextInterface $context = null,
         string $name = 'test.span',
@@ -266,7 +266,7 @@ final class CoreSpanTest extends TestCase
         $span    = $this->makeSpan(
             $writer,
             $this->recordingScope(),
-            kind: SpanKind::Client,
+            kind: SpanKind::CLIENT,
             channel: 'db',
             context: $context,
             name: 'db.query',
@@ -289,7 +289,7 @@ final class CoreSpanTest extends TestCase
 
         self::assertSame('span', $record['type']);
         self::assertSame('db.query', $record['name']);
-        self::assertSame(SpanKind::Client->value, $record['kind']);
+        self::assertSame(SpanKind::CLIENT->value, $record['kind']);
         self::assertSame('client', $record['kind']);
         self::assertSame('db', $record['channel']);
         self::assertSame($context->traceId(), $record['trace_id']);
@@ -337,7 +337,7 @@ final class CoreSpanTest extends TestCase
 
         $record = $this->ofType($writer->records, 'span')[0];
 
-        self::assertSame(SpanStatus::Unset->value, $record['status']);
+        self::assertSame(SpanStatus::UNSET->value, $record['status']);
         self::assertSame('unset', $record['status']);
         self::assertSame('', $record['status_message']);
     }
@@ -363,7 +363,7 @@ final class CoreSpanTest extends TestCase
         $span   = new CoreSpan(
             SpanContext::root(),
             'no.channel',
-            SpanKind::Internal,
+            SpanKind::INTERNAL,
             $writer,
             $this->recordingScope(),
         );

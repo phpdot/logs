@@ -41,7 +41,7 @@ final class CoreSpan implements SpanInterface
      */
     private array $events = [];
 
-    private SpanStatus $status = SpanStatus::Unset;
+    private SpanStatus $status = SpanStatus::UNSET;
     private string $statusDescription = '';
     private readonly float $startedAt;
 

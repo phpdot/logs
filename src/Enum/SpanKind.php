@@ -18,19 +18,19 @@ namespace PHPdot\Logs\Enum;
 enum SpanKind: string
 {
     /** Work that is neither a remote boundary nor a messaging operation. */
-    case Internal = 'internal';
+    case INTERNAL = 'internal';
 
     /** The server side of a synchronous remote call (inbound request handler). */
-    case Server = 'server';
+    case SERVER = 'server';
 
     /** The client side of a synchronous remote call (outbound request). */
-    case Client = 'client';
+    case CLIENT = 'client';
 
     /** The producer side of an asynchronous messaging operation. */
-    case Producer = 'producer';
+    case PRODUCER = 'producer';
 
     /** The consumer side of an asynchronous messaging operation. */
-    case Consumer = 'consumer';
+    case CONSUMER = 'consumer';
 
     /**
      * Resolve a kind token to a case, tolerating case and falling back to
@@ -42,6 +42,6 @@ enum SpanKind: string
      */
     public static function fromString(string $kind): self
     {
-        return self::tryFrom(strtolower($kind)) ?? self::Internal;
+        return self::tryFrom(strtolower($kind)) ?? self::INTERNAL;
     }
 }

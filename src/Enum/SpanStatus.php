@@ -18,13 +18,13 @@ namespace PHPdot\Logs\Enum;
 enum SpanStatus: string
 {
     /** No outcome recorded yet — the default for every new span. */
-    case Unset = 'unset';
+    case UNSET = 'unset';
 
     /** The operation completed successfully. */
-    case Ok = 'ok';
+    case OK = 'ok';
 
     /** The operation failed. */
-    case Error = 'error';
+    case ERROR = 'error';
 
     /**
      * Resolve a status token to a case, tolerating case and falling back to
@@ -36,6 +36,6 @@ enum SpanStatus: string
      */
     public static function fromString(string $status): self
     {
-        return self::tryFrom(strtolower($status)) ?? self::Unset;
+        return self::tryFrom(strtolower($status)) ?? self::UNSET;
     }
 }

@@ -19,11 +19,11 @@ final class EnumsTest extends TestCase
     #[Test]
     public function spanKindBackingValuesAreTheExactContractTokens(): void
     {
-        self::assertSame('internal', SpanKind::Internal->value);
-        self::assertSame('server', SpanKind::Server->value);
-        self::assertSame('client', SpanKind::Client->value);
-        self::assertSame('producer', SpanKind::Producer->value);
-        self::assertSame('consumer', SpanKind::Consumer->value);
+        self::assertSame('internal', SpanKind::INTERNAL->value);
+        self::assertSame('server', SpanKind::SERVER->value);
+        self::assertSame('client', SpanKind::CLIENT->value);
+        self::assertSame('producer', SpanKind::PRODUCER->value);
+        self::assertSame('consumer', SpanKind::CONSUMER->value);
     }
 
     #[Test]
@@ -34,11 +34,11 @@ final class EnumsTest extends TestCase
         self::assertCount(5, $cases);
         self::assertSame(
             [
-                SpanKind::Internal,
-                SpanKind::Server,
-                SpanKind::Client,
-                SpanKind::Producer,
-                SpanKind::Consumer,
+                SpanKind::INTERNAL,
+                SpanKind::SERVER,
+                SpanKind::CLIENT,
+                SpanKind::PRODUCER,
+                SpanKind::CONSUMER,
             ],
             $cases,
         );
@@ -64,11 +64,11 @@ final class EnumsTest extends TestCase
      */
     public static function spanKindExactTokens(): iterable
     {
-        yield 'internal' => ['internal', SpanKind::Internal];
-        yield 'server' => ['server', SpanKind::Server];
-        yield 'client' => ['client', SpanKind::Client];
-        yield 'producer' => ['producer', SpanKind::Producer];
-        yield 'consumer' => ['consumer', SpanKind::Consumer];
+        yield 'internal' => ['internal', SpanKind::INTERNAL];
+        yield 'server' => ['server', SpanKind::SERVER];
+        yield 'client' => ['client', SpanKind::CLIENT];
+        yield 'producer' => ['producer', SpanKind::PRODUCER];
+        yield 'consumer' => ['consumer', SpanKind::CONSUMER];
     }
 
     #[Test]
@@ -89,11 +89,11 @@ final class EnumsTest extends TestCase
     #[Test]
     public function spanKindFromStringIsCaseInsensitive(): void
     {
-        self::assertSame(SpanKind::Server, SpanKind::fromString('SERVER'));
-        self::assertSame(SpanKind::Client, SpanKind::fromString('Client'));
-        self::assertSame(SpanKind::Producer, SpanKind::fromString('PrOdUcEr'));
-        self::assertSame(SpanKind::Consumer, SpanKind::fromString('CONSUMER'));
-        self::assertSame(SpanKind::Internal, SpanKind::fromString('Internal'));
+        self::assertSame(SpanKind::SERVER, SpanKind::fromString('SERVER'));
+        self::assertSame(SpanKind::CLIENT, SpanKind::fromString('Client'));
+        self::assertSame(SpanKind::PRODUCER, SpanKind::fromString('PrOdUcEr'));
+        self::assertSame(SpanKind::CONSUMER, SpanKind::fromString('CONSUMER'));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString('Internal'));
     }
 
     // -----------------------------------------------------------------
@@ -103,13 +103,13 @@ final class EnumsTest extends TestCase
     #[Test]
     public function spanKindFromStringFallsBackToInternalForUnknownToken(): void
     {
-        self::assertSame(SpanKind::Internal, SpanKind::fromString('bogus'));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString('bogus'));
     }
 
     #[Test]
     public function spanKindFromStringFallsBackToInternalForEmptyString(): void
     {
-        self::assertSame(SpanKind::Internal, SpanKind::fromString(''));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString(''));
     }
 
     #[Test]
@@ -117,17 +117,17 @@ final class EnumsTest extends TestCase
     {
         // strtolower is applied, but surrounding whitespace is not trimmed,
         // so a padded token is unknown and falls back to Internal.
-        self::assertSame(SpanKind::Internal, SpanKind::fromString(' server'));
-        self::assertSame(SpanKind::Internal, SpanKind::fromString('server '));
-        self::assertSame(SpanKind::Internal, SpanKind::fromString("\tclient\n"));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString(' server'));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString('server '));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString("\tclient\n"));
     }
 
     #[Test]
     public function spanKindFromStringFallsBackForNumericAndSymbolTokens(): void
     {
-        self::assertSame(SpanKind::Internal, SpanKind::fromString('0'));
-        self::assertSame(SpanKind::Internal, SpanKind::fromString('SERVER!'));
-        self::assertSame(SpanKind::Internal, SpanKind::fromString('span.kind'));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString('0'));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString('SERVER!'));
+        self::assertSame(SpanKind::INTERNAL, SpanKind::fromString('span.kind'));
     }
 
     #[Test]
@@ -136,7 +136,7 @@ final class EnumsTest extends TestCase
         // Sanity check that the tolerance lives in fromString, not in the enum
         // backing: the raw token is lowercase only.
         self::assertNull(SpanKind::tryFrom('SERVER'));
-        self::assertSame(SpanKind::Server, SpanKind::from('server'));
+        self::assertSame(SpanKind::SERVER, SpanKind::from('server'));
     }
 
     // -----------------------------------------------------------------
@@ -146,9 +146,9 @@ final class EnumsTest extends TestCase
     #[Test]
     public function spanStatusBackingValuesAreTheExactContractTokens(): void
     {
-        self::assertSame('unset', SpanStatus::Unset->value);
-        self::assertSame('ok', SpanStatus::Ok->value);
-        self::assertSame('error', SpanStatus::Error->value);
+        self::assertSame('unset', SpanStatus::UNSET->value);
+        self::assertSame('ok', SpanStatus::OK->value);
+        self::assertSame('error', SpanStatus::ERROR->value);
     }
 
     #[Test]
@@ -159,9 +159,9 @@ final class EnumsTest extends TestCase
         self::assertCount(3, $cases);
         self::assertSame(
             [
-                SpanStatus::Unset,
-                SpanStatus::Ok,
-                SpanStatus::Error,
+                SpanStatus::UNSET,
+                SpanStatus::OK,
+                SpanStatus::ERROR,
             ],
             $cases,
         );
@@ -187,9 +187,9 @@ final class EnumsTest extends TestCase
      */
     public static function spanStatusExactTokens(): iterable
     {
-        yield 'unset' => ['unset', SpanStatus::Unset];
-        yield 'ok' => ['ok', SpanStatus::Ok];
-        yield 'error' => ['error', SpanStatus::Error];
+        yield 'unset' => ['unset', SpanStatus::UNSET];
+        yield 'ok' => ['ok', SpanStatus::OK];
+        yield 'error' => ['error', SpanStatus::ERROR];
     }
 
     #[Test]
@@ -210,11 +210,11 @@ final class EnumsTest extends TestCase
     #[Test]
     public function spanStatusFromStringIsCaseInsensitive(): void
     {
-        self::assertSame(SpanStatus::Ok, SpanStatus::fromString('OK'));
-        self::assertSame(SpanStatus::Error, SpanStatus::fromString('ERROR'));
-        self::assertSame(SpanStatus::Error, SpanStatus::fromString('Error'));
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString('UNSET'));
-        self::assertSame(SpanStatus::Ok, SpanStatus::fromString('Ok'));
+        self::assertSame(SpanStatus::OK, SpanStatus::fromString('OK'));
+        self::assertSame(SpanStatus::ERROR, SpanStatus::fromString('ERROR'));
+        self::assertSame(SpanStatus::ERROR, SpanStatus::fromString('Error'));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString('UNSET'));
+        self::assertSame(SpanStatus::OK, SpanStatus::fromString('Ok'));
     }
 
     // -----------------------------------------------------------------
@@ -224,37 +224,37 @@ final class EnumsTest extends TestCase
     #[Test]
     public function spanStatusFromStringFallsBackToUnsetForUnknownToken(): void
     {
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString('bogus'));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString('bogus'));
     }
 
     #[Test]
     public function spanStatusFromStringFallsBackToUnsetForEmptyString(): void
     {
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString(''));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString(''));
     }
 
     #[Test]
     public function spanStatusFromStringDoesNotTrimWhitespaceAndFallsBack(): void
     {
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString(' ok'));
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString('ok '));
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString("\terror\n"));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString(' ok'));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString('ok '));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString("\terror\n"));
     }
 
     #[Test]
     public function spanStatusFromStringDoesNotConfuseSuccessSynonyms(): void
     {
         // Only the exact tokens map; common synonyms are unknown and fall back.
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString('success'));
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString('failed'));
-        self::assertSame(SpanStatus::Unset, SpanStatus::fromString('failure'));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString('success'));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString('failed'));
+        self::assertSame(SpanStatus::UNSET, SpanStatus::fromString('failure'));
     }
 
     #[Test]
     public function spanStatusTryFromRejectsUppercaseToken(): void
     {
         self::assertNull(SpanStatus::tryFrom('OK'));
-        self::assertSame(SpanStatus::Error, SpanStatus::from('error'));
+        self::assertSame(SpanStatus::ERROR, SpanStatus::from('error'));
     }
 
     // -----------------------------------------------------------------
