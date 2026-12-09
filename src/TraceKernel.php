@@ -23,9 +23,11 @@ declare(strict_types=1);
 
 namespace PHPdot\Logs;
 
+use PHPdot\Container\Attribute\Binds;
 use PHPdot\Container\Attribute\Singleton;
 use PHPdot\Contracts\Logs\ScopeManagerInterface;
 use PHPdot\Contracts\Logs\SpanInterface;
+use PHPdot\Contracts\Logs\TraceKernelInterface;
 use PHPdot\Contracts\Logs\WriterInterface;
 use PHPdot\Logs\Enum\SpanKind;
 use PHPdot\Logs\Enum\SpanStatus;
@@ -33,7 +35,8 @@ use PHPdot\Logs\Exception\InvalidIdentifierException;
 use PHPdot\Logs\Trace\SpanContext;
 
 #[Singleton]
-final class TraceKernel
+#[Binds(TraceKernelInterface::class)]
+final class TraceKernel implements TraceKernelInterface
 {
     /**
      * Create the kernel owning the trace lifecycle for one execution.

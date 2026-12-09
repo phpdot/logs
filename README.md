@@ -155,6 +155,14 @@ $response = $kernel->handle(
 );
 ```
 
+Something that starts work no request started — a queue worker, a change drain, a socket
+router — asks the container for `PHPdot\Contracts\Logs\TraceKernelInterface` instead of the
+class, and hands `handle()` the `traceparent` that travelled with the work:
+
+```php
+$kernel->handle('queue listener', fn () => $listener($event), $envelope->traceparent);
+```
+
 There is no `startRequest`/`endRequest`/`close` in your code. The per-coroutine scope also auto-drains at coroutine end as a backstop, so a span left open is still exported. A malformed inbound `traceparent` never breaks the request — the kernel falls back to a fresh root.
 
 The kernel is transport-agnostic — name the root after the unit of work for CLI commands or queue messages, too:

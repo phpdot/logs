@@ -11,17 +11,26 @@ declare(strict_types=1);
 
 namespace PHPdot\Logs\Tests;
 
+use PHPdot\Container\Attribute\Binds;
+use PHPdot\Container\Context\ArrayContext;
 use PHPdot\Container\Context\ArrayContextProvider;
+use PHPdot\Contracts\Container\ContextInterface;
+use PHPdot\Contracts\Container\ContextProviderInterface;
 use PHPdot\Contracts\Logs\SpanInterface;
+use PHPdot\Contracts\Logs\TraceKernelInterface;
 use PHPdot\Contracts\Logs\WriterInterface;
 use PHPdot\Logs\CoreSpan;
 use PHPdot\Logs\Enum\SpanKind;
+use PHPdot\Logs\NullWriter;
 use PHPdot\Logs\ScopeManager;
 use PHPdot\Logs\Trace\SpanContext;
 use PHPdot\Logs\TraceKernel;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RequiresPhpExtension;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use Swoole\Coroutine;
 
 final class TraceKernelTest extends TestCase
 {
@@ -668,5 +677,74 @@ final class TraceKernelTest extends TestCase
         // The child's parent is the root span.
         self::assertSame($writer->records[1]['span_id'], $writer->records[0]['parent_span_id']);
         self::assertNull($scope->current());
+    }
+
+    #[Test]
+    public function aPackageHoldingOnlyTheContractContinuesATraceItWasHanded(): void
+    {
+        $writer = $this->writer();
+        $kernel = new TraceKernel($this->scope(), $writer);
+
+        self::assertInstanceOf(TraceKernelInterface::class, $kernel);
+
+        $continue = static fn(TraceKernelInterface $contract): mixed => $contract->handle(
+            'queue listener',
+            static fn(): string => 'done',
+            '00-' . self::TRACE . '-' . self::SPAN . '-01',
+        );
+
+        self::assertSame('done', $continue($kernel));
+        self::assertSame(self::TRACE, $writer->records[0]['trace_id']);
+        self::assertSame(self::SPAN, $writer->records[0]['parent_span_id']);
+    }
+
+    #[Test]
+    public function theContainerHandsTheKernelToWhoeverAsksForTheContract(): void
+    {
+        $binds = new ReflectionClass(TraceKernel::class)->getAttributes(Binds::class);
+
+        self::assertCount(1, $binds);
+        self::assertSame([TraceKernelInterface::class], $binds[0]->getArguments());
+    }
+
+    #[Test]
+    #[RequiresPhpExtension('swoole')]
+    public function twoUnitsOfWorkOverlappingInOneWorkerEachEndOnlyTheirOwnSpans(): void
+    {
+        $writer = $this->writer();
+        $scope = new ScopeManager(new class implements ContextProviderInterface {
+            /** @var array<int, ArrayContext> */
+            private array $contexts = [];
+
+            public function getContext(): ContextInterface
+            {
+                return $this->contexts[Coroutine::getCid()] ??= new ArrayContext();
+            }
+        });
+        $kernel = new TraceKernel($scope, $writer);
+        $seen = [];
+
+        Coroutine\run(static function () use ($kernel, $scope, &$seen): void {
+            $unit = static function (string $name, float $pause) use ($kernel, $scope, &$seen): void {
+                $kernel->handle($name, static function () use ($name, $pause, $scope, &$seen): void {
+                    $child = new CoreSpan(SpanContext::childOf($scope->current()?->context() ?? SpanContext::root()), $name . ' child', SpanKind::Internal, new NullWriter(), $scope);
+                    $scope->activate($child);
+                    Coroutine::sleep($pause);
+                    $seen[$name] = ['current' => $scope->current(), 'child' => $child];
+                });
+            };
+
+            Coroutine::create($unit, 'slow', 0.05);
+            Coroutine::create($unit, 'fast', 0.01);
+        });
+
+        self::assertSame($seen['slow']['child'], $seen['slow']['current']);
+        self::assertSame($seen['fast']['child'], $seen['fast']['current']);
+
+        $roots = array_column($writer->records, null, 'name');
+        self::assertSame(['fast', 'slow'], array_keys($roots));
+        self::assertNotSame($roots['fast']['trace_id'], $roots['slow']['trace_id']);
+        self::assertSame('ok', $roots['fast']['status']);
+        self::assertSame('ok', $roots['slow']['status']);
     }
 }
