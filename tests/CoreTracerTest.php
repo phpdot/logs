@@ -282,21 +282,24 @@ final class CoreTracerTest extends TestCase
 
         $boom = new \RuntimeException('kaboom');
 
+        $this->expectException(\RuntimeException::class);
+
         try {
             $tracer->trace('risky', 'internal', function () use ($boom): never {
                 throw $boom;
             });
-            self::fail('Expected the exception to be re-thrown.');
         } catch (\RuntimeException $caught) {
             self::assertSame($boom, $caught);
-        }
 
-        // The span was still ended and exported, marked as an error.
-        $spans = $this->spansIn($writer->records);
-        self::assertCount(1, $spans);
-        self::assertSame('risky', $spans[0]['name']);
-        self::assertSame('error', $spans[0]['status']);
-        self::assertSame('kaboom', $spans[0]['status_message']);
+            throw $caught;
+        } finally {
+            // The span was still ended and exported, marked as an error.
+            $spans = $this->spansIn($writer->records);
+            self::assertCount(1, $spans);
+            self::assertSame('risky', $spans[0]['name']);
+            self::assertSame('error', $spans[0]['status']);
+            self::assertSame('kaboom', $spans[0]['status_message']);
+        }
     }
 
     #[Test]
@@ -399,7 +402,19 @@ final class CoreTracerTest extends TestCase
         $tracer = new CoreTracer($this->scope(), $writer);
 
         $span = $tracer->span('unit');
-        $tracer->{$method}('the message', ['user_id' => 7]);
+
+        $emitters = [
+            'debug'     => $tracer->debug(...),
+            'info'      => $tracer->info(...),
+            'notice'    => $tracer->notice(...),
+            'warning'   => $tracer->warning(...),
+            'error'     => $tracer->error(...),
+            'critical'  => $tracer->critical(...),
+            'alert'     => $tracer->alert(...),
+            'emergency' => $tracer->emergency(...),
+        ];
+        self::assertArrayHasKey($method, $emitters);
+        $emitters[$method]('the message', ['user_id' => 7]);
 
         $logs = $this->logsIn($writer->records);
         self::assertCount(1, $logs);

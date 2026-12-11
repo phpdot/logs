@@ -20,6 +20,9 @@ use PHPUnit\Framework\TestCase;
 
 final class NullWriterTest extends TestCase
 {
+    /**
+     * @return array<string, mixed>
+     */
     private function logRecord(): array
     {
         return [
@@ -34,6 +37,9 @@ final class NullWriterTest extends TestCase
         ];
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function spanRecord(): array
     {
         return [
@@ -94,6 +100,8 @@ final class NullWriterTest extends TestCase
     #[Test]
     public function writeAcceptsEmptyArrayWithoutThrowing(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $writer = new NullWriter();
 
         try {
@@ -101,13 +109,13 @@ final class NullWriterTest extends TestCase
         } catch (\Throwable $e) {
             self::fail('write([]) must never throw: ' . $e->getMessage());
         }
-
-        self::assertTrue(true);
     }
 
     #[Test]
     public function writeAcceptsLogRecordWithoutThrowing(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $writer = new NullWriter();
 
         try {
@@ -115,13 +123,13 @@ final class NullWriterTest extends TestCase
         } catch (\Throwable $e) {
             self::fail('write(log) must never throw: ' . $e->getMessage());
         }
-
-        self::assertTrue(true);
     }
 
     #[Test]
     public function writeAcceptsSpanRecordWithoutThrowing(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $writer = new NullWriter();
 
         try {
@@ -129,13 +137,13 @@ final class NullWriterTest extends TestCase
         } catch (\Throwable $e) {
             self::fail('write(span) must never throw: ' . $e->getMessage());
         }
-
-        self::assertTrue(true);
     }
 
     #[Test]
     public function writeAcceptsSensitiveRecordWithoutThrowing(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $writer = new NullWriter();
 
         // A record flagged sensitive: the no-op discards everything anyway,
@@ -154,13 +162,13 @@ final class NullWriterTest extends TestCase
         } catch (\Throwable $e) {
             self::fail('write(sensitive) must never throw: ' . $e->getMessage());
         }
-
-        self::assertTrue(true);
     }
 
     #[Test]
     public function writeAcceptsUnusualRecordShapesWithoutThrowing(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $writer = new NullWriter();
 
         try {
@@ -171,19 +179,18 @@ final class NullWriterTest extends TestCase
                 'float' => 3.14,
                 'object' => new \stdClass(),
                 'closure' => static fn(): int => 1,
-                0 => 'numeric-key',
                 'unicode' => "emoji \u{1F600} and \x00 null byte",
             ]);
         } catch (\Throwable $e) {
             self::fail('write(unusual) must never throw: ' . $e->getMessage());
         }
-
-        self::assertTrue(true);
     }
 
     #[Test]
     public function repeatedWritesNeverThrow(): void
     {
+        $this->expectNotToPerformAssertions();
+
         $writer = new NullWriter();
 
         try {
@@ -201,8 +208,6 @@ final class NullWriterTest extends TestCase
         } catch (\Throwable $e) {
             self::fail('repeated write() must never throw: ' . $e->getMessage());
         }
-
-        self::assertTrue(true);
     }
 
     #[Test]

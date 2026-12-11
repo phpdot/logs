@@ -34,6 +34,8 @@ final class CoreSpanTest extends TestCase
      * Returned as an anonymous class so it has no FQN to collide with other
      * parallel test runs; the declared `WriterInterface` return type does not
      * restrict runtime access to the public `$records` property.
+     *
+     * @return WriterInterface&object{records: list<array<string, mixed>>}
      */
     private function capturingWriter(): WriterInterface
     {
@@ -50,6 +52,8 @@ final class CoreSpanTest extends TestCase
 
     /**
      * A scope manager that records which spans it was asked to deactivate.
+     *
+     * @return ScopeManagerInterface&object{deactivated: list<SpanInterface>}
      */
     private function recordingScope(): ScopeManagerInterface
     {
@@ -184,8 +188,19 @@ final class CoreSpanTest extends TestCase
 
         $levels = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
 
+        $emitters = [
+            'debug'     => $span->debug(...),
+            'info'      => $span->info(...),
+            'notice'    => $span->notice(...),
+            'warning'   => $span->warning(...),
+            'error'     => $span->error(...),
+            'critical'  => $span->critical(...),
+            'alert'     => $span->alert(...),
+            'emergency' => $span->emergency(...),
+        ];
+
         foreach ($levels as $i => $level) {
-            $span->{$level}("message-{$level}", ['idx' => $i]);
+            $emitters[$level]("message-{$level}", ['idx' => $i]);
         }
 
         self::assertCount(count($levels), $writer->records);
@@ -451,7 +466,10 @@ final class CoreSpanTest extends TestCase
 
         $events = $this->ofType($writer->records, 'span')[0]['events'];
 
+        self::assertIsArray($events);
         self::assertCount(2, $events);
+        self::assertIsArray($events[0]);
+        self::assertIsArray($events[1]);
 
         self::assertSame('first', $events[0]['name']);
         self::assertSame([], $events[0]['attributes']);

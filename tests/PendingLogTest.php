@@ -27,7 +27,7 @@ final class PendingLogTest extends TestCase
         $writer  = $this->writer();
         $pending = new PendingLog($writer, ['type' => 'log', 'message' => 'hi']);
 
-        self::assertSame([], $writer->records, 'nothing is written while the handle is held');
+        self::assertCount(0, $writer->records, 'nothing is written while the handle is held');
 
         unset($pending);
 
@@ -68,6 +68,8 @@ final class PendingLogTest extends TestCase
 
     /**
      * A writer that captures every exported record for assertions.
+     *
+     * @return WriterInterface&object{records: list<array<string, mixed>>}
      */
     private function writer(): WriterInterface
     {

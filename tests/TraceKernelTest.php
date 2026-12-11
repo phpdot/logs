@@ -47,6 +47,8 @@ final class TraceKernelTest extends TestCase
     /**
      * A fresh capturing writer. Each record exported by the engine lands in its
      * public `$records` array so a test can assert on the exact record shape.
+     *
+     * @return WriterInterface&object{records: list<array<string, mixed>>}
      */
     private function writer(): WriterInterface
     {
@@ -192,7 +194,9 @@ final class TraceKernelTest extends TestCase
         $kernel = new TraceKernel($scope, $writer);
 
         $kernel->handle('op', static function () use ($scope): string {
-            $scope->current()->setStatus('error', 'failed by contract');
+            $current = $scope->current();
+            self::assertNotNull($current);
+            $current->setStatus('error', 'failed by contract');
 
             return 'done anyway';
         });
@@ -210,6 +214,9 @@ final class TraceKernelTest extends TestCase
         $scope  = $this->scope();
         $kernel = new TraceKernel($scope, $writer);
 
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('boom');
+
         try {
             $kernel->handle('op', static function () use ($scope, $writer): never {
                 $scope->activate(
@@ -224,16 +231,16 @@ final class TraceKernelTest extends TestCase
 
                 throw new \RuntimeException('boom');
             });
-        } catch (\RuntimeException) {
-        }
+        } finally {
+            $statuses = [];
+            foreach ($writer->records as $record) {
+                self::assertIsString($record['name']);
+                $statuses[$record['name']] = $record['status'];
+            }
 
-        $statuses = [];
-        foreach ($writer->records as $record) {
-            $statuses[$record['name']] = $record['status'];
+            self::assertSame('error', $statuses['leaked.child'], 'innermost open span is marked where it threw');
+            self::assertSame('error', $statuses['op'], 'the root records the request failure');
         }
-
-        self::assertSame('error', $statuses['leaked.child'], 'innermost open span is marked where it threw');
-        self::assertSame('error', $statuses['op'], 'the root records the request failure');
     }
 
     #[Test]
@@ -344,11 +351,14 @@ final class TraceKernelTest extends TestCase
 
         $thrown = new \LogicException('original');
 
+        $this->expectException(\LogicException::class);
+
         try {
             $kernel->handle('op', static fn(): mixed => throw $thrown);
-            self::fail('Expected the exception to propagate out of handle().');
         } catch (\LogicException $caught) {
             self::assertSame($thrown, $caught);
+
+            throw $caught;
         }
     }
 
@@ -358,16 +368,16 @@ final class TraceKernelTest extends TestCase
         $writer = $this->writer();
         $kernel = new TraceKernel($this->scope(), $writer);
 
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('it failed');
+
         try {
             $kernel->handle('op', static fn(): mixed => throw new \RuntimeException('it failed'));
-            self::fail('Expected the exception to propagate out of handle().');
-        } catch (\RuntimeException) {
-            // expected
+        } finally {
+            self::assertCount(1, $writer->records);
+            self::assertSame('error', $writer->records[0]['status']);
+            self::assertSame('it failed', $writer->records[0]['status_message']);
         }
-
-        self::assertCount(1, $writer->records);
-        self::assertSame('error', $writer->records[0]['status']);
-        self::assertSame('it failed', $writer->records[0]['status_message']);
     }
 
     #[Test]
@@ -376,16 +386,16 @@ final class TraceKernelTest extends TestCase
         $writer = $this->writer();
         $kernel = new TraceKernel($this->scope(), $writer);
 
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('boom');
+
         try {
             $kernel->handle('op', static fn(): mixed => throw new \RuntimeException('boom'));
-            self::fail('Expected the exception to propagate out of handle().');
-        } catch (\RuntimeException) {
-            // expected
+        } finally {
+            // The finally branch ended and exported the root span despite the throw.
+            self::assertCount(1, $writer->records);
+            self::assertSame('span', $writer->records[0]['type']);
         }
-
-        // The finally branch ended and exported the root span despite the throw.
-        self::assertCount(1, $writer->records);
-        self::assertSame('span', $writer->records[0]['type']);
     }
 
     #[Test]
@@ -394,14 +404,14 @@ final class TraceKernelTest extends TestCase
         $scope  = $this->scope();
         $kernel = new TraceKernel($scope, $this->writer());
 
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('boom');
+
         try {
             $kernel->handle('op', static fn(): mixed => throw new \RuntimeException('boom'));
-            self::fail('Expected the exception to propagate out of handle().');
-        } catch (\RuntimeException) {
-            // expected
+        } finally {
+            self::assertNull($scope->current());
         }
-
-        self::assertNull($scope->current());
     }
 
     // ----------------------------------------------------------------------
@@ -453,6 +463,7 @@ final class TraceKernelTest extends TestCase
         );
 
         self::assertCount(1, $writer->records);
+        self::assertIsString($writer->records[0]['span_id']);
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $writer->records[0]['span_id']);
         self::assertNotSame(self::SPAN, $writer->records[0]['span_id']);
     }
@@ -527,6 +538,7 @@ final class TraceKernelTest extends TestCase
 
         self::assertCount(1, $writer->records);
         self::assertNull($writer->records[0]['parent_span_id']);
+        self::assertIsString($writer->records[0]['trace_id']);
         self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $writer->records[0]['trace_id']);
     }
 

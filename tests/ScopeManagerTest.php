@@ -317,7 +317,9 @@ final class ScopeManagerTest extends TestCase
         self::assertSame('error', $record['status']);
         self::assertSame('card declined', $record['status_message']);
         self::assertSame(['order.id' => 42], $record['attributes']);
+        self::assertIsString($record['trace_id']);
         self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $record['trace_id']);
+        self::assertIsString($record['span_id']);
         self::assertMatchesRegularExpression('/^[0-9a-f]{16}$/', $record['span_id']);
     }
 
@@ -328,7 +330,7 @@ final class ScopeManagerTest extends TestCase
     #[Test]
     public function theStackIsStoredInTheContextReturnedByTheProvider(): void
     {
-        $context = $this->context();
+        $context = $this->inspectableContext();
         $manager = new ScopeManager($this->provider($context));
 
         $manager->activate($this->fakeSpan());
@@ -340,7 +342,7 @@ final class ScopeManagerTest extends TestCase
     #[Test]
     public function theSameStackInstanceIsReusedAcrossCalls(): void
     {
-        $context = $this->context();
+        $context = $this->inspectableContext();
         $manager = new ScopeManager($this->provider($context));
         $span = $this->fakeSpan();
 
@@ -496,6 +498,14 @@ final class ScopeManagerTest extends TestCase
      */
     private function context(): ContextInterface
     {
+        return $this->inspectableContext();
+    }
+
+    /**
+     * @return ContextInterface&object{store: array<string, object>}
+     */
+    private function inspectableContext(): ContextInterface
+    {
         return new class implements ContextInterface {
             /** @var array<string, object> */
             public array $store = [];
@@ -530,6 +540,8 @@ final class ScopeManagerTest extends TestCase
     /**
      * A context that also implements the optional destroy capability, capturing
      * every registered callback in `callbacks` so a test can fire them by hand.
+     *
+     * @return ContextInterface&ContextDestroyInterface&object{store: array<string, object>, callbacks: list<Closure(): void>}
      */
     private function destroyableContext(): ContextInterface
     {
@@ -590,6 +602,8 @@ final class ScopeManagerTest extends TestCase
     /**
      * A minimal span that only records how many times it was ended — enough to
      * assert push/pop/drain semantics without pulling in the real CoreSpan.
+     *
+     * @return SpanInterface&object{endCalls: int}
      */
     private function fakeSpan(): SpanInterface
     {
@@ -680,6 +694,8 @@ final class ScopeManagerTest extends TestCase
 
     /**
      * A writer that captures every exported record so tests can assert on shape.
+     *
+     * @return WriterInterface&object{records: list<array<string, mixed>>}
      */
     private function capturingWriter(): WriterInterface
     {

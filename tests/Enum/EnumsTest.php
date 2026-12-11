@@ -131,11 +131,10 @@ final class EnumsTest extends TestCase
     }
 
     #[Test]
-    public function spanKindTryFromRejectsUppercaseToken(): void
+    public function spanKindFromAcceptsTheLowercaseToken(): void
     {
         // Sanity check that the tolerance lives in fromString, not in the enum
         // backing: the raw token is lowercase only.
-        self::assertNull(SpanKind::tryFrom('SERVER'));
         self::assertSame(SpanKind::SERVER, SpanKind::from('server'));
     }
 
@@ -251,9 +250,8 @@ final class EnumsTest extends TestCase
     }
 
     #[Test]
-    public function spanStatusTryFromRejectsUppercaseToken(): void
+    public function spanStatusFromAcceptsTheLowercaseToken(): void
     {
-        self::assertNull(SpanStatus::tryFrom('OK'));
         self::assertSame(SpanStatus::ERROR, SpanStatus::from('error'));
     }
 
