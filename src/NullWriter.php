@@ -5,11 +5,11 @@ declare(strict_types=1);
 /**
  * Null Writer
  *
- * The no-op writer and the default `WriterInterface` binding: every record is
- * discarded. With it bound, the engine runs end-to-end with zero configuration
- * and zero output — "tracing on, output off" — so a package can depend on the
- * tracer without any backend installed. Real backends (tracelog, psr-bridge)
- * override this binding.
+ * The no-op writer: every record is discarded. The tracer and the kernel fall
+ * back to it when no `WriterInterface` is bound, so the engine runs end-to-end
+ * with zero configuration and zero output — "tracing on, output off" — and a
+ * package can depend on the tracer without any backend installed. A backend
+ * (tracelog) owns the `WriterInterface` binding.
  *
  * @author Omar Hamdan <omar@phpdot.com>
  * @license MIT
@@ -17,12 +17,10 @@ declare(strict_types=1);
 
 namespace PHPdot\Logs;
 
-use PHPdot\Container\Attribute\Binds;
 use PHPdot\Container\Attribute\Singleton;
 use PHPdot\Contracts\Logs\WriterInterface;
 
 #[Singleton]
-#[Binds(WriterInterface::class)]
 final class NullWriter implements WriterInterface
 {
     /**

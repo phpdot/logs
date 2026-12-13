@@ -42,11 +42,11 @@ final class TraceKernel implements TraceKernelInterface
      * Create the kernel owning the trace lifecycle for one execution.
      *
      * @param ScopeManagerInterface $scope The per-coroutine active-span stack.
-     * @param WriterInterface $writer The configured backend the root span exports to.
+     * @param WriterInterface $writer The configured backend the root span exports to (NullWriter when none is bound).
      */
     public function __construct(
         private readonly ScopeManagerInterface $scope,
-        private readonly WriterInterface $writer,
+        private readonly WriterInterface $writer = new NullWriter(),
     ) {}
 
     /**

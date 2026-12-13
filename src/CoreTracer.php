@@ -41,12 +41,12 @@ final class CoreTracer implements TracerInterface
      * Create a tracer bound to its scope stack, backend, and channel.
      *
      * @param ScopeManagerInterface $scope The per-coroutine active-span stack.
-     * @param WriterInterface $writer The configured backend (NullWriter by default).
+     * @param WriterInterface $writer The configured backend (NullWriter when none is bound).
      * @param string $channel The channel this tracer's records are tagged with.
      */
     public function __construct(
         private readonly ScopeManagerInterface $scope,
-        private readonly WriterInterface $writer,
+        private readonly WriterInterface $writer = new NullWriter(),
         private readonly string $channel = 'app',
     ) {}
 

@@ -13,8 +13,12 @@ namespace PHPdot\Logs\Tests;
 
 use PHPdot\Container\Attribute\Binds;
 use PHPdot\Container\Attribute\Singleton;
+use PHPdot\Container\Context\ArrayContextProvider;
 use PHPdot\Contracts\Logs\WriterInterface;
+use PHPdot\Logs\CoreTracer;
 use PHPdot\Logs\NullWriter;
+use PHPdot\Logs\ScopeManager;
+use PHPdot\Logs\TraceKernel;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -81,12 +85,18 @@ final class NullWriterTest extends TestCase
     }
 
     #[Test]
-    public function isBoundAsTheDefaultWriterInterface(): void
+    public function bindsNothingForTheBackendOwnsTheWriterBinding(): void
     {
-        $attributes = (new \ReflectionClass(NullWriter::class))->getAttributes(Binds::class);
+        self::assertSame([], (new \ReflectionClass(NullWriter::class))->getAttributes(Binds::class));
+    }
 
-        self::assertCount(1, $attributes);
-        self::assertSame(WriterInterface::class, $attributes[0]->newInstance()->interface);
+    #[Test]
+    public function theTracerAndTheKernelFallBackToItWhenNoWriterIsGiven(): void
+    {
+        $scope = new ScopeManager(new ArrayContextProvider());
+
+        self::assertInstanceOf(NullWriter::class, (new \ReflectionProperty(CoreTracer::class, 'writer'))->getValue(new CoreTracer($scope)));
+        self::assertInstanceOf(NullWriter::class, (new \ReflectionProperty(TraceKernel::class, 'writer'))->getValue(new TraceKernel($scope)));
     }
 
     #[Test]

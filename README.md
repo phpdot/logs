@@ -38,7 +38,7 @@ don't need it installed.
 composer require phpdot/logs
 ```
 
-The engine ships with a `NullWriter` bound by default, so it works with nothing else installed (records are discarded). Add [phpdot/tracelog](https://github.com/phpdot/tracelog) or [phpdot/psr3-bridge](https://github.com/phpdot/psr3-bridge) and bind it to actually persist them.
+The engine falls back to its built-in `NullWriter` when no `WriterInterface` is bound, so it works with nothing else installed (records are discarded). Add [phpdot/tracelog](https://github.com/phpdot/tracelog) or [phpdot/psr3-bridge](https://github.com/phpdot/psr3-bridge) and bind it to actually persist them.
 
 ## Usage
 
@@ -186,11 +186,11 @@ $client->request('GET', $url, ['headers' => [
 
 ### Choosing a backend
 
-The app binds `WriterInterface` once — the only line that changes between "rich files", "Monolog", and "off":
+One `WriterInterface` is bound — the only thing that changes between "rich files", "Monolog", and "off":
 
-- [phpdot/tracelog](https://github.com/phpdot/tracelog) — encrypted, per-channel files
-- [phpdot/psr3-bridge](https://github.com/phpdot/psr3-bridge) — any PSR-3 logger (Monolog)
-- `NullWriter` (built in, the default) — discard
+- [phpdot/tracelog](https://github.com/phpdot/tracelog) — encrypted, per-channel files; installing it binds it
+- [phpdot/psr3-bridge](https://github.com/phpdot/psr3-bridge) — any PSR-3 logger (Monolog); the app binds it
+- `NullWriter` (built in) — discard; used when nothing is bound
 
 **No sampling, ever:** if logging is enabled, every log and span is stored — production included.
 
