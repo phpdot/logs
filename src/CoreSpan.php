@@ -78,6 +78,14 @@ final class CoreSpan implements SpanInterface
     }
 
     /**
+     * The name this span was started with.
+     */
+    public function name(): string
+    {
+        return $this->name;
+    }
+
+    /**
      * Set attribute.
      *
      * @param string $key

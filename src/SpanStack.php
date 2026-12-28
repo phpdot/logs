@@ -37,6 +37,14 @@ final class SpanStack
     }
 
     /**
+     * The span the unit of work was started with, or null when the stack is empty.
+     */
+    public function root(): null|SpanInterface
+    {
+        return $this->spans[0] ?? null;
+    }
+
+    /**
      * Push a span as the new innermost span.
      *
      * @param SpanInterface $span The span to push.

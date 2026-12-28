@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace PHPdot\Logs\Tests;
 
 use Closure;
+use PHPdot\Contracts\Container\ContextAncestryInterface;
 use PHPdot\Contracts\Container\ContextDestroyInterface;
 use PHPdot\Contracts\Container\ContextInterface;
 use PHPdot\Contracts\Container\ContextProviderInterface;
@@ -22,6 +23,7 @@ use PHPdot\Contracts\Logs\WriterInterface;
 use PHPdot\Logs\CoreTracer;
 use PHPdot\Logs\ScopeManager;
 use PHPdot\Logs\SpanStack;
+use PHPdot\Logs\TraceKernel;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
 
@@ -63,6 +65,54 @@ final class ScopeManagerTest extends TestCase
         $manager->activate($inner);
 
         self::assertSame($inner, $manager->current());
+    }
+
+    // ----------------------------------------------------------------------
+    // currentWork()
+    // ----------------------------------------------------------------------
+
+    #[Test]
+    public function theWorkIsTheNameOfTheRootSpanHoweverDeepTheCurrentOne(): void
+    {
+        $manager = new ScopeManager($this->provider($this->context()));
+        self::assertNull($manager->currentWork());
+
+        $kernel = new TraceKernel($manager);
+        $tracer = new CoreTracer($manager);
+
+        $named = $kernel->handle('POST /members', static function () use ($tracer, $manager): string|null {
+            $tracer->span('a query');
+
+            return $manager->currentWork();
+        });
+
+        self::assertSame('POST /members', $named);
+        self::assertNull($manager->currentWork());
+    }
+
+    #[Test]
+    public function aChildWithNoWorkOfItsOwnAnswersItsAncestors(): void
+    {
+        $parent = $this->context();
+        $manager = new ScopeManager($this->provider($parent));
+        $child = $this->context();
+        $below = new ScopeManager(new class ($child, $parent) implements ContextProviderInterface, ContextAncestryInterface {
+            public function __construct(private readonly ContextInterface $own, private readonly ContextInterface $parent) {}
+
+            public function getContext(): ContextInterface
+            {
+                return $this->own;
+            }
+
+            public function inherited(string $id): object|null
+            {
+                return $this->parent->get($id);
+            }
+        });
+
+        $named = new TraceKernel($manager)->handle('GET /drive', static fn(): string|null => $below->currentWork());
+
+        self::assertSame('GET /drive', $named);
     }
 
     // ----------------------------------------------------------------------

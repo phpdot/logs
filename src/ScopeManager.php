@@ -26,14 +26,17 @@ namespace PHPdot\Logs;
 
 use PHPdot\Container\Attribute\Binds;
 use PHPdot\Container\Attribute\Singleton;
+use PHPdot\Contracts\Container\ContextAncestryInterface;
 use PHPdot\Contracts\Container\ContextDestroyInterface;
 use PHPdot\Contracts\Container\ContextProviderInterface;
+use PHPdot\Contracts\Logs\CurrentWorkInterface;
 use PHPdot\Contracts\Logs\ScopeManagerInterface;
 use PHPdot\Contracts\Logs\SpanInterface;
 
 #[Singleton]
 #[Binds(ScopeManagerInterface::class)]
-final class ScopeManager implements ScopeManagerInterface
+#[Binds(CurrentWorkInterface::class)]
+final class ScopeManager implements ScopeManagerInterface, CurrentWorkInterface
 {
     /** Context key under which the per-coroutine SpanStack object is stored. */
     private const string STACK_KEY = 'phpdot.logs.span_stack';
@@ -91,6 +94,22 @@ final class ScopeManager implements ScopeManagerInterface
         foreach ($this->stack()->drain() as $span) {
             $span->end();
         }
+    }
+
+    /**
+     * The root span's name, read without opening a stack for a coroutine that has none.
+     */
+    public function currentWork(): string|null
+    {
+        $stack = $this->contexts->getContext()->get(self::STACK_KEY);
+
+        if (!$stack instanceof SpanStack && $this->contexts instanceof ContextAncestryInterface) {
+            $stack = $this->contexts->inherited(self::STACK_KEY);
+        }
+
+        $root = $stack instanceof SpanStack ? $stack->root() : null;
+
+        return $root instanceof CoreSpan ? $root->name() : null;
     }
 
     /**
