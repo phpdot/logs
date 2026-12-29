@@ -5,3 +5,8 @@ parameters:
     level: max
     paths:
         - src
+        - tests
+    excludePaths:
+        - tests/NullWriterRecordShapeGuardTest.php
+    scanFiles:
+        - vendor/swoole/ide-helper/src/swoole/Swoole/Coroutine.php
